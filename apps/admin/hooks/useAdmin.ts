@@ -1,5 +1,5 @@
 "use client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { sendOtp, verifyOtp, getCurrentUser } from "@/api/auth.api";
 import {
   getAdminDashboard, getAdminUsers, getUserById, approveUser, rejectUser, blockUser, unblockUser,
@@ -70,7 +70,8 @@ export function useAdminMe() {
 
 export function useAdminDashboard(params: { dateFrom?: string; dateTo?: string } = {}) { return useQuery({ queryKey: ["admin", "dashboard", params], queryFn: () => getAdminDashboard(params), staleTime: 60_000, retry: 1 }); }
 
-export function useAdminUsers(params: { page?: number; limit?: number; dateFrom?: string; dateTo?: string } = {}) { return useQuery({ queryKey: ["admin", "users", params], queryFn: () => getAdminUsers(params), staleTime: 60_000, retry: 1 }); }
+// keepPreviousData: when the search/filter/page changes, keep showing the old rows until the new ones arrive instead of blanking the page (which also steals focus from the search box).
+export function useAdminUsers(params: { page?: number; limit?: number; dateFrom?: string; dateTo?: string; search?: string; role?: string; status?: string } = {}) { return useQuery({ queryKey: ["admin", "users", params], queryFn: () => getAdminUsers(params), staleTime: 60_000, retry: 1, placeholderData: keepPreviousData }); }
 
 export function useAdminSellers() { return useQuery({ queryKey: ["admin", "sellers"], queryFn: () => getSellers({ limit: 500 }), staleTime: 60_000, retry: 1 }); }
 
@@ -114,7 +115,7 @@ export function useAffirmUserStatus() {
   });
 }
 
-export function useAdminProducts(page = 1, limit = 20) { return useQuery({ queryKey: ["admin", "products", page, limit], queryFn: () => getAdminProducts(page, limit), staleTime: 60_000, retry: 1 }); }
+export function useAdminProducts(params: { page?: number; limit?: number; search?: string; isActive?: string; approvalStatus?: string } = {}) { return useQuery({ queryKey: ["admin", "products", params], queryFn: () => getAdminProducts(params), staleTime: 60_000, retry: 1, placeholderData: keepPreviousData }); }
 
 export function useUpdateProductStatus() {
   const qc = useQueryClient();

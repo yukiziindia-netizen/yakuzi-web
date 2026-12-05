@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { motion } from "framer-motion";
 import { Search, CheckCircle, XCircle, Trash2, Eye, ShieldCheck, ShieldX } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -16,8 +17,18 @@ export default function AdminProductsPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "active" | "inactive" | "pending">("all");
   const [page, setPage] = useState(1);
-  const limit = 20;
-  const { data: productsData, isLoading } = useAdminProducts(page, limit);
+  const limit = 24;
+  // Search and the status tabs are answered by the server across ALL products.
+  // They used to filter only the 20 rows already loaded, so a product on
+  // another page could not be found and a search left one row under 14 pages.
+  const debouncedSearch = useDebouncedValue(search.trim());
+  const { data: productsData, isLoading } = useAdminProducts({
+    page,
+    limit,
+    search: debouncedSearch || undefined,
+    isActive: filter === "active" ? "true" : filter === "inactive" ? "false" : undefined,
+    approvalStatus: filter === "pending" ? "PENDING" : undefined,
+  });
   const productToggle = useUpdateProductStatus();
   const productDelete = useDeleteProduct();
   const productApprove = useApproveProduct();
@@ -28,21 +39,7 @@ export default function AdminProductsPage() {
   const totalProducts = productsData?.total ?? products.length;
   const totalPages = Math.max(1, Math.ceil(totalProducts / limit));
 
-  const filtered = products.filter((p: any) => {
-    const matchesSearch = !search || (p.name ?? "").toLowerCase().includes(search.toLowerCase()) || (p.manufacturer ?? "").toLowerCase().includes(search.toLowerCase());
-    if (!matchesSearch) return false;
-
-    // Filter: only show when a single seller available
-    // if masterProduct exists, products count must be 1
-    // if no masterProduct, we assume it's unique
-    const isSingleSeller = !p.masterProduct || p.masterProduct?._count?.products <= 1;
-    if (!isSingleSeller) return false;
-
-    if (filter === "all") return true;
-    if (filter === "pending") return p.approvalStatus === "PENDING" || p.approvalStatus === "pending";
-    if (filter === "active") return p.isActive;
-    return !p.isActive;
-  });
+  const filtered = products;
 
   const handleApprove = async (id: string, name: string) => {
     try {
@@ -101,12 +98,12 @@ export default function AdminProductsPage() {
       <div className="space-y-6">
         <div>
           <h1 className="font-semibold text-2xl text-foreground">Product Management</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{filtered.length} unique products shown · {filtered.filter((p: any) => p.isActive).length} active</p>
+          <p className="text-sm text-muted-foreground mt-0.5">{totalProducts} products{debouncedSearch || filter !== "all" ? " match" : ""} · showing {filtered.length} on this page</p>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="flex-1">
-            <Input placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)} leftIcon={<Search className="h-4 w-4" />} />
+            <Input placeholder="Search products…" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} leftIcon={<Search className="h-4 w-4" />} />
           </div>
           <div className="flex gap-1.5" role="group" aria-label="Filter by status">
             {(["all", "pending", "active", "inactive"] as const).map(f => (

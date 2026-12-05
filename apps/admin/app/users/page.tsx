@@ -9,6 +9,7 @@ import toast from "react-hot-toast";
 import Link from "next/link";
 import { useAdminUsers, useAdminSellers, useAffirmUserStatus, useUserById, useUpdateGstPanStatus, useDeleteUser, usePresignedUrl } from "@/hooks/useAdmin";
 import { Can } from "@/components/access/can";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 
 type RoleFilter = "all" | "BUYER" | "SELLER" | "ADMIN";
 type StatusFilter = "all" | "APPROVED" | "PENDING" | "BLOCKED" | "VACATION";
@@ -181,7 +182,12 @@ export default function UsersPage() {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [expandedUser, setExpandedUser] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const limit = 20;
+  const limit = 24;
+  const debouncedSearch = useDebouncedValue(search.trim());
+  // "Vacation" is not a stored user status (it comes from the sellers list), so
+  // the server cannot filter on it: fetch the sellers in one go and filter and
+  // page them here. Every other filter is answered by the server.
+  const isVacationView = status === "VACATION";
 
   // All dates by default. A 30-day window hid genuine older orders behind a
   // filter nobody had set — a paid order from five weeks ago simply was not
@@ -191,8 +197,11 @@ export default function UsersPage() {
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
 
   const { data: usersData, isLoading } = useAdminUsers({
-    page,
-    limit,
+    page: isVacationView ? 1 : page,
+    limit: isVacationView ? 500 : limit,
+    search: debouncedSearch || undefined,
+    role: isVacationView ? "SELLER" : role === "all" ? undefined : role,
+    status: status === "all" || isVacationView ? undefined : status,
     dateFrom: dateRange?.from?.toISOString(),
     dateTo: dateRange?.to?.toISOString(),
   });
@@ -203,8 +212,6 @@ export default function UsersPage() {
 
   // Backend returns { data: [...], total: ... } inside data field
   const rawUsers: any[] = Array.isArray(usersData) ? usersData : (usersData?.data ?? []);
-  const totalUsers = usersData?.total ?? rawUsers.length;
-  const totalPages = Math.max(1, Math.ceil(totalUsers / limit));
 
   // Merge vacation status from the sellers endpoint into the users list
   // The /admin/users endpoint may not include isOnVacation, but /admin/users/sellers does
@@ -224,22 +231,10 @@ export default function UsersPage() {
 
   const vacationCount = users.filter((u: any) => u.role === "SELLER" && u.isOnVacation).length;
 
-  const filtered = users.filter((u: any) => {
-    const s = search.toLowerCase();
-    const matchesId = (u.id ?? "").toLowerCase().includes(s);
-    const matchesPhone = (u.phone ?? "").includes(search);
-    const matchesEmail = (u.email ?? "").toLowerCase().includes(s);
-    const matchesBiz = (
-      (u.sellerProfile?.companyName ?? "").toLowerCase().includes(s) ||
-      (u.sellerProfile?.businessName ?? "").toLowerCase().includes(s) ||
-      (u.buyerProfile?.legalName ?? "").toLowerCase().includes(s) ||
-      (u.businessName ?? "").toLowerCase().includes(s)
-    );
-
-    return (role === "all" || u.role === role) &&
-      (status === "all" || (status === "VACATION" ? (u.role === "SELLER" && u.isOnVacation) : u.status === status)) &&
-      (!search || matchesId || matchesPhone || matchesEmail || matchesBiz);
-  });
+  const vacationUsers = isVacationView ? users.filter((u: any) => u.role === "SELLER" && u.isOnVacation) : [];
+  const totalUsers = isVacationView ? vacationUsers.length : (usersData?.total ?? rawUsers.length);
+  const totalPages = Math.max(1, Math.ceil(totalUsers / limit));
+  const filtered = isVacationView ? vacationUsers.slice((page - 1) * limit, page * limit) : users;
 
   const handleAction = async (id: string, phone: string, action: "approve" | "reject" | "block" | "unblock") => {
     try {
@@ -279,24 +274,24 @@ export default function UsersPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="font-semibold text-2xl text-foreground">User Management</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">{users.length} total users · {users.filter((u: any) => u.status === "PENDING").length} pending{vacationCount > 0 && <> · <span className="text-amber-600">{vacationCount} on vacation</span></>}</p>
+            <p className="text-sm text-muted-foreground mt-0.5">{totalUsers} {debouncedSearch || role !== "all" || status !== "all" ? "matching users" : "total users"}{vacationCount > 0 && !isVacationView && <> · <span className="text-amber-600">{vacationCount} on vacation (this page)</span></>}</p>
           </div>
-          <DateRangePicker value={dateRange} onChange={setDateRange} align="end" />
+          <DateRangePicker value={dateRange} onChange={(r) => { setDateRange(r); setPage(1); }} align="end" />
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="flex-1">
-            <Input placeholder="Search by phone or email…" value={search} onChange={e => setSearch(e.target.value)} leftIcon={<Search className="h-4 w-4" />} />
+            <Input placeholder="Search by phone, email, name or ID…" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} leftIcon={<Search className="h-4 w-4" />} />
           </div>
           <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Filter by role">
             {(["all", "BUYER", "SELLER", "ADMIN"] as RoleFilter[]).map(r => (
-              <button key={r} onClick={() => setRole(r)}
+              <button key={r} onClick={() => { setRole(r); setPage(1); }}
                 className={cn("px-3 py-2 rounded-xl text-xs font-medium border transition-all", role === r ? "bg-primary text-white border-primary" : "border-border text-muted-foreground hover:bg-accent/60")}>{r === "all" ? "All" : r}</button>
             ))}
           </div>
           <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Filter by status">
             {(["all", "APPROVED", "PENDING", "BLOCKED", "VACATION"] as StatusFilter[]).map(s => (
-              <button key={s} onClick={() => setStatus(s)}
+              <button key={s} onClick={() => { setStatus(s); setPage(1); }}
                 className={cn("px-3 py-2 rounded-xl text-xs font-medium border transition-all",
                   status === s
                     ? (s === "VACATION" ? "bg-amber-500 text-white border-amber-500" : "bg-primary text-white border-primary")

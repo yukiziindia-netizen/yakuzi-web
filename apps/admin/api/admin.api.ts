@@ -11,7 +11,7 @@ export async function getAdminDashboard(params: { dateFrom?: string; dateTo?: st
 }
 
 // ─── Users ───────────────────────────────────────────
-export async function getAdminUsers(params: { page?: number; limit?: number; dateFrom?: string; dateTo?: string } = {}) {
+export async function getAdminUsers(params: { page?: number; limit?: number; dateFrom?: string; dateTo?: string; search?: string; role?: string; status?: string } = {}) {
   const qs = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => { if (v) qs.set(k, String(v)); });
   const { data } = await apiClient.get<any>(`/admin/users?${qs}`);
@@ -49,8 +49,10 @@ export async function unblockUser(userId: string) {
 }
 
 // ─── Products ────────────────────────────────────────
-export async function getAdminProducts(page = 1, limit = 50) {
-  const { data } = await apiClient.get<any>(`/admin/products?page=${page}&limit=${limit}`);
+export async function getAdminProducts(params: { page?: number; limit?: number; search?: string; isActive?: string; approvalStatus?: string } = {}) {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== "") qs.set(k, String(v)); });
+  const { data } = await apiClient.get<any>(`/admin/products?${qs}`);
   return data.data;
 }
 

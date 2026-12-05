@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Bell, Key, LifeBuoy, Building2, Hash, ShoppingBag, Radio } from "lucide-react";
 import { AdminLayout } from "@/components/layout/admin-layout";
+import { cn } from "@/lib/utils";
 import { Button, Input, Skeleton } from "@/components/ui";
 import toast from "react-hot-toast";
 import { usePlatformSettings, useUpdatePlatformSettings } from "@/hooks/useAdmin";
@@ -13,6 +14,21 @@ import { LockableSection } from "@/components/settings/lockable-section";
 // by accident disconnects Merchant Center / Meta, so a change is gated behind
 // a typed "change" confirmation — same guard as the ID fields above.
 const LOCKED_FLAGS = new Set(["merchant.enabled", "metaPixel.enabled"]);
+
+// Mirrors formatInvoiceNumber in the API: <prefix>/<yy>/<yy+1>/<sequence>, kept
+// within the GST portal's 16-character limit. Display only — the server decides.
+const GST_MAX = 16;
+function previewInvoiceNo(prefix: string, nextNo: number) {
+  const clean = String(prefix ?? "").replace(/[^A-Za-z0-9/-]/g, "").replace(/^\/+|\/+$/g, "");
+  const now = new Date();
+  const start = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+  const yy = String(start % 100).padStart(2, "0");
+  const yy2 = String((start + 1) % 100).padStart(2, "0");
+  const head = clean ? `${clean}/${yy}/${yy2}/` : `${yy}/${yy2}/`;
+  const digits = Math.min(6, Math.max(1, GST_MAX - head.length));
+  const n = Math.max(1, Number(nextNo) || 1);
+  return `${head}${String(n).padStart(digits, "0")}`;
+}
 
 export default function AdminSettingsPage() {
   const { data: settingsData, isLoading } = usePlatformSettings();
@@ -44,10 +60,10 @@ export default function AdminSettingsPage() {
         "invoiceNumbering.enabled": s["invoiceNumbering.enabled"] ?? false,
         "invoiceNumbering.resetMonth": s["invoiceNumbering.resetMonth"] ?? 4,
         "invoiceNumbering.resetDay": s["invoiceNumbering.resetDay"] ?? 1,
-        "invoiceNumbering.consumer.prefix": s["invoiceNumbering.consumer.prefix"] ?? "YKZ/INV",
+        "invoiceNumbering.consumer.prefix": s["invoiceNumbering.consumer.prefix"] ?? "YKZ",
         "invoiceNumbering.consumer.next": s["invoiceNumbering.consumer.next"] ?? 1,
         "invoiceNumbering.consumer.resetStart": s["invoiceNumbering.consumer.resetStart"] ?? 1,
-        "invoiceNumbering.seller.prefix": s["invoiceNumbering.seller.prefix"] ?? "YKZ/COM",
+        "invoiceNumbering.seller.prefix": s["invoiceNumbering.seller.prefix"] ?? "YKC",
         "invoiceNumbering.seller.next": s["invoiceNumbering.seller.next"] ?? 1,
         "invoiceNumbering.seller.resetStart": s["invoiceNumbering.seller.resetStart"] ?? 1,
         // Google Merchant Center. The credential is a server env var, never here.
@@ -141,10 +157,10 @@ export default function AdminSettingsPage() {
     { id: "invoiceNumbering", icon: Hash, title: "Invoice numbering", fields: [
       { key: "invoiceNumbering.consumer.next", label: "Consumer — next invoice number (the very next buyer invoice gets exactly this)", type: "number" },
       { key: "invoiceNumbering.consumer.resetStart", label: "Consumer — restart each year from this number", type: "number" },
-      { key: "invoiceNumbering.consumer.prefix", label: "Consumer — prefix (e.g. YKZ/INV → YKZ/INV/2026-27/000123)" },
+      { key: "invoiceNumbering.consumer.prefix", label: "Consumer — prefix (e.g. YKZ → YKZ/26/27/000123)" },
       { key: "invoiceNumbering.seller.next", label: "Seller — next commission invoice number (exactly this)", type: "number" },
       { key: "invoiceNumbering.seller.resetStart", label: "Seller — restart each year from this number", type: "number" },
-      { key: "invoiceNumbering.seller.prefix", label: "Seller — prefix (e.g. YKZ/COM → YKZ/COM/2026-27/000045)" },
+      { key: "invoiceNumbering.seller.prefix", label: "Seller — prefix (e.g. YKC → YKC/26/27/000045)" },
       { key: "invoiceNumbering.resetMonth", label: "Restart month (1–12; 4 = April, the Indian financial year)", type: "number" },
       { key: "invoiceNumbering.resetDay", label: "Restart day of month (1–31)", type: "number" },
     ]},
@@ -204,6 +220,27 @@ export default function AdminSettingsPage() {
                   <Input key={key} label={label} type={type} value={form[key] ?? ""} onChange={e => set(key, type === "number" ? Number(e.target.value) : e.target.value)} />
                 ))}
               </div>
+              {id === "invoiceNumbering" && (
+                <div className="mt-5 space-y-2 text-sm">
+                  <p className="text-xs text-muted-foreground">The GST portal accepts invoice numbers of at most 16 characters (letters, digits, / and -). Keep each prefix to 5 characters or fewer so the number always fits.</p>
+                  {([
+                    ["Buyer invoice", "invoiceNumbering.consumer.prefix", "invoiceNumbering.consumer.next"],
+                    ["Commission invoice", "invoiceNumbering.seller.prefix", "invoiceNumbering.seller.next"],
+                  ] as const).map(([name, pk, nk]) => {
+                    const sample = previewInvoiceNo(form[pk], form[nk]);
+                    const tooLong = sample.length > GST_MAX || String(form[pk] ?? "").replace(/[^A-Za-z0-9/-]/g, "").length > 5;
+                    return (
+                      <div key={pk} className={cn("rounded-xl border px-3 py-2", tooLong ? "border-red-500/60 bg-red-500/10" : "border-border")}>
+                        <span className="text-muted-foreground">{name} will look like </span>
+                        <span className="font-mono font-semibold text-foreground">{sample}</span>
+                        <span className={cn("ml-2 text-xs", tooLong ? "text-red-500 font-medium" : "text-muted-foreground")}>
+                          {sample.length} characters{tooLong ? " — too long: shorten the prefix (e.g. YKZ) or the GST portal will reject it" : ""}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </motion.div>
           ),
         )}

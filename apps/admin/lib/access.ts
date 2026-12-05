@@ -236,6 +236,7 @@ const ROUTE_TABS: [string, TabKey][] = [
   ["/reviews", "reviews"],
   ["/tickets", "tickets"],
   ["/settlements", "settlements"],
+  ["/tax", "settlements"],
   ["/banners", "banners"],
   ["/homepage-sections", "homepageSections"],
   ["/marketing", "marketing"],

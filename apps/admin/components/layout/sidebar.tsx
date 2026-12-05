@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { LayoutDashboard, Users, Package, ClipboardList, Settings, LogOut, Shield, ChevronLeft, FolderTree, CreditCard, Banknote, Ticket, Bell, UserCog, FileSpreadsheet, Image, Gift, Layout, MessageSquare, PackagePlus, Bot, Layers, Tag, Star, Globe, LayoutGrid, Newspaper, Truck, SlidersHorizontal, Activity, ShoppingCart } from "lucide-react";
+import { LayoutDashboard, Users, Package, ClipboardList, Settings, LogOut, Shield, ChevronLeft, FolderTree, CreditCard, Banknote, Ticket, Bell, UserCog, FileSpreadsheet, Image, Gift, Layout, MessageSquare, PackagePlus, Bot, Layers, Tag, Star, Globe, LayoutGrid, Newspaper, Truck, SlidersHorizontal, Activity, ShoppingCart, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { can, firstAccessibleRoute, TabKey } from "@/lib/access";
 import { useAdminAccess } from "@/hooks/useAccess";
@@ -34,6 +34,7 @@ const NAV: { icon: any; label: string; href: string; tab?: TabKey }[] = [
   { icon: Newspaper, label: "Blogs", href: "/blogs", tab: "blogs" },
   { icon: Globe, label: "SEO", href: "/seo", tab: "seo" },
   { icon: Banknote, label: "Settlements", href: "/settlements", tab: "settlements" },
+  { icon: Receipt, label: "Tax & GST", href: "/tax", tab: "settlements" },
   { icon: Ticket, label: "Tickets", href: "/tickets", tab: "tickets" },
   { icon: Star, label: "Reviews", href: "/reviews", tab: "reviews" },
   { icon: UserCog, label: "Admins", href: "/admins", tab: "admins" },

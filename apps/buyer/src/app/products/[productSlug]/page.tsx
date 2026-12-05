@@ -9,6 +9,7 @@ import { applySeoOverride, fetchSeoOverride, mergeStructuredData, validFaqs } fr
 import JsonLd from '@/components/seo/JsonLd';
 import ProductPageClient from './ProductPageClient';
 import ProductHubLinks from '@/components/seo/ProductHubLinks';
+import { isVideoUrl } from '@yukizi/utils';
 
 // Was force-dynamic, which sets `private, no-store` and made every product
 // page a cache miss on every request. This page reads no search params, so it
@@ -122,7 +123,7 @@ export async function generateMetadata({ params }: { params: { productSlug: stri
     (p as any).description || `Buy ${p.name} online at ${SITE_NAME}. Authentic collectibles from verified sellers.`,
   );
   const images: string[] = Array.isArray((p as any).images)
-    ? (p as any).images.map((im: any) => (typeof im === 'string' ? im : im?.url)).filter(Boolean)
+    ? (p as any).images.map((im: any) => (typeof im === 'string' ? im : im?.url)).filter((u: string) => u && !isVideoUrl(u))
     : [];
   const derived: Metadata = {
     title,

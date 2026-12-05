@@ -11,7 +11,7 @@ export async function getAdminDashboard(params: { dateFrom?: string; dateTo?: st
 }
 
 // ─── Users ───────────────────────────────────────────
-export async function getAdminUsers(params: { page?: number; limit?: number; dateFrom?: string; dateTo?: string } = {}) {
+export async function getAdminUsers(params: { page?: number; limit?: number; dateFrom?: string; dateTo?: string; search?: string; role?: string; status?: string } = {}) {
   const qs = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => { if (v) qs.set(k, String(v)); });
   const { data } = await apiClient.get<any>(`/admin/users?${qs}`);
@@ -49,8 +49,44 @@ export async function unblockUser(userId: string) {
 }
 
 // ─── Products ────────────────────────────────────────
-export async function getAdminProducts(page = 1, limit = 50) {
-  const { data } = await apiClient.get<any>(`/admin/products?page=${page}&limit=${limit}`);
+/** Downloads a tax report as a CSV file in the browser. Throws the server's message (e.g. "pick a shorter range") on failure. */
+export async function downloadTaxReport(type: string, from?: string, to?: string): Promise<{ filename: string; rows: number }> {
+  const qs = new URLSearchParams();
+  if (from) qs.set("from", from);
+  if (to) qs.set("to", to);
+  let res;
+  try {
+    res = await apiClient.get(`/admin/tax-reports/${type}?${qs}`, { responseType: "blob" });
+  } catch (err: any) {
+    // With responseType "blob" an error body arrives as a Blob too; read the message out of it.
+    const body = err?.response?.data;
+    if (body instanceof Blob) {
+      try {
+        const msg = JSON.parse(await body.text())?.message;
+        if (msg) throw new Error(Array.isArray(msg) ? msg.join(", ") : String(msg));
+      } catch (inner) {
+        if (inner instanceof Error && inner.message && !(inner instanceof SyntaxError)) throw inner;
+      }
+    }
+    throw new Error("Could not generate the report");
+  }
+  const disposition: string = res.headers["content-disposition"] ?? "";
+  const filename = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? `${type}.csv`;
+  const url = URL.createObjectURL(res.data as Blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  return { filename, rows: Number(res.headers["x-row-count"] ?? 0) };
+}
+
+export async function getAdminProducts(params: { page?: number; limit?: number; search?: string; isActive?: string; approvalStatus?: string } = {}) {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== "") qs.set(k, String(v)); });
+  const { data } = await apiClient.get<any>(`/admin/products?${qs}`);
   return data.data;
 }
 
@@ -391,7 +427,7 @@ export async function updateProduct(productId: string, payload: Record<string, a
 }
 
 // ─── Orders (Extended) ───────────────────────────────
-export async function getAdminOrdersFiltered(params: { page?: number; limit?: number; status?: string; search?: string; dateFrom?: string; dateTo?: string; includeTestOrders?: string } = {}) {
+export async function getAdminOrdersFiltered(params: { page?: number; limit?: number; status?: string; paymentStatus?: string; search?: string; dateFrom?: string; dateTo?: string; includeTestOrders?: string } = {}) {
   const qs = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => { if (v) qs.set(k, String(v)); });
   const { data } = await apiClient.get<any>(`/admin/orders?${qs}`);

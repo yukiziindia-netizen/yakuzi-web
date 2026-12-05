@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { motion } from "framer-motion";
 import { Search, Plus, Pencil, Trash2 } from "lucide-react";
 import { AdminLayout } from "@/components/layout/admin-layout";
@@ -13,7 +14,8 @@ export default function MasterCatalogPage() {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "draft">("all");
   const limit = 25;
-  const { data: suggestionsData, isLoading } = useSuggestions({ page, limit, search: search || undefined });
+  const debouncedSearch = useDebouncedValue(search.trim());
+  const { data: suggestionsData, isLoading } = useSuggestions({ page, limit, search: debouncedSearch || undefined }, { keepPrevious: true });
   const deleteSuggestion = useDeleteSuggestion();
   
   const [view, setView] = useState<'list' | 'form'>('list');

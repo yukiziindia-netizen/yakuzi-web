@@ -11,6 +11,7 @@ import { useAdminOrdersFiltered, useUpdateAdminOrderStatus, useCancelTestOrders,
 import { getPresignedUrl } from "@yukizi/api-client";
 import toast from "react-hot-toast";
 import { Can } from "@/components/access/can";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 
 const STATUS_FILTERS = [
   { label: "All", v: "all" },
@@ -21,6 +22,8 @@ const STATUS_FILTERS = [
   { label: "Shipped", v: "SHIPPED" },
   { label: "Delivered", v: "DELIVERED" },
   { label: "Cancelled", v: "CANCELLED" },
+  // Not an order status: it filters on the payment instead (see the query below).
+  { label: "Paid", v: "PAID" },
 ] as const;
 
 import { DateRangePicker } from "@/components/ui/date-range-picker";
@@ -42,15 +45,18 @@ export default function AdminOrdersPage() {
   // them.
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
 
+  const debouncedSearch = useDebouncedValue(search.trim());
+
   useEffect(() => {
     setPage(1);
-  }, [search, filter, dateRange, showTestOrders]);
+  }, [debouncedSearch, filter, dateRange, showTestOrders]);
 
   const { data: ordersData, isLoading } = useAdminOrdersFiltered({
     page,
     limit: PAGE_LIMIT,
-    status: filter === "all" ? undefined : filter,
-    search: search || undefined,
+    status: filter === "all" || filter === "PAID" ? undefined : filter,
+    paymentStatus: filter === "PAID" ? "SUCCESS" : undefined,
+    search: debouncedSearch || undefined,
     dateFrom: dateRange?.from?.toISOString(),
     dateTo: dateRange?.to?.toISOString(),
     includeTestOrders: showTestOrders ? "true" : undefined,

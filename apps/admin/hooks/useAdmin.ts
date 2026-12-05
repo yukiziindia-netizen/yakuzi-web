@@ -381,8 +381,8 @@ export function useRejectProduct() {
 
 // ─── Orders Extended ─────────────────────────────────
 
-export function useAdminOrdersFiltered(params: { page?: number; limit?: number; status?: string; search?: string; dateFrom?: string; dateTo?: string; includeTestOrders?: string } = {}) {
-  return useQuery({ queryKey: ["admin", "orders", params], queryFn: () => getAdminOrdersFiltered(params), staleTime: 60_000, retry: 1 });
+export function useAdminOrdersFiltered(params: { page?: number; limit?: number; status?: string; paymentStatus?: string; search?: string; dateFrom?: string; dateTo?: string; includeTestOrders?: string } = {}) {
+  return useQuery({ queryKey: ["admin", "orders", params], queryFn: () => getAdminOrdersFiltered(params), staleTime: 60_000, retry: 1, placeholderData: keepPreviousData });
 }
 
 export function useAbandonedCheckouts(params: { state?: string; page?: number; limit?: number; search?: string; dateFrom?: string; dateTo?: string; includeTestOrders?: string } = {}) {
@@ -537,7 +537,7 @@ export function useDeleteAdmin() {
 // ─── Suggestions ─────────────────────────────────────
 
 export function useSuggestions(params: { page?: number; limit?: number; search?: string; badgeType?: string } = {}) {
-  return useQuery({ queryKey: ["admin", "suggestions", params], queryFn: () => getSuggestions(params), staleTime: 60_000, retry: 1 });
+  return useQuery({ queryKey: ["admin", "suggestions", params], queryFn: () => getSuggestions(params), staleTime: 60_000, retry: 1, placeholderData: keepPreviousData });
 }
 
 export function useCreateSuggestion() {

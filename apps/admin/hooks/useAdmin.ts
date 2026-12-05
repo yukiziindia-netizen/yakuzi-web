@@ -381,8 +381,8 @@ export function useRejectProduct() {
 
 // ─── Orders Extended ─────────────────────────────────
 
-export function useAdminOrdersFiltered(params: { page?: number; limit?: number; status?: string; paymentStatus?: string; search?: string; dateFrom?: string; dateTo?: string; includeTestOrders?: string } = {}) {
-  return useQuery({ queryKey: ["admin", "orders", params], queryFn: () => getAdminOrdersFiltered(params), staleTime: 60_000, retry: 1, placeholderData: keepPreviousData });
+export function useAdminOrdersFiltered(params: { page?: number; limit?: number; status?: string; paymentStatus?: string; search?: string; dateFrom?: string; dateTo?: string; includeTestOrders?: string } = {}, opts: { keepPrevious?: boolean } = {}) {
+  return useQuery({ queryKey: ["admin", "orders", params], queryFn: () => getAdminOrdersFiltered(params), staleTime: 60_000, retry: 1, placeholderData: opts.keepPrevious ? keepPreviousData : undefined });
 }
 
 export function useAbandonedCheckouts(params: { state?: string; page?: number; limit?: number; search?: string; dateFrom?: string; dateTo?: string; includeTestOrders?: string } = {}) {
@@ -536,8 +536,9 @@ export function useDeleteAdmin() {
 
 // ─── Suggestions ─────────────────────────────────────
 
-export function useSuggestions(params: { page?: number; limit?: number; search?: string; badgeType?: string } = {}) {
-  return useQuery({ queryKey: ["admin", "suggestions", params], queryFn: () => getSuggestions(params), staleTime: 60_000, retry: 1, placeholderData: keepPreviousData });
+// keepPrevious is opt-in: only a screen with a search box wants the old rows to stay up while new ones load. Other callers (e.g. Marketing, which switches slot) must not see the previous slot's data.
+export function useSuggestions(params: { page?: number; limit?: number; search?: string; badgeType?: string } = {}, opts: { keepPrevious?: boolean } = {}) {
+  return useQuery({ queryKey: ["admin", "suggestions", params], queryFn: () => getSuggestions(params), staleTime: 60_000, retry: 1, placeholderData: opts.keepPrevious ? keepPreviousData : undefined });
 }
 
 export function useCreateSuggestion() {

@@ -60,7 +60,7 @@ export default function AdminOrdersPage() {
     dateFrom: dateRange?.from?.toISOString(),
     dateTo: dateRange?.to?.toISOString(),
     includeTestOrders: showTestOrders ? "true" : undefined,
-  });
+  }, { keepPrevious: true });
   const updateStatus = useUpdateAdminOrderStatus();
   const cancelTestOrders = useCancelTestOrders();
   const classifyOrder = useClassifyOrder();

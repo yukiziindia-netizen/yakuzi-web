@@ -15,7 +15,7 @@ export default function MasterCatalogPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "draft">("all");
   const limit = 25;
   const debouncedSearch = useDebouncedValue(search.trim());
-  const { data: suggestionsData, isLoading } = useSuggestions({ page, limit, search: debouncedSearch || undefined });
+  const { data: suggestionsData, isLoading } = useSuggestions({ page, limit, search: debouncedSearch || undefined }, { keepPrevious: true });
   const deleteSuggestion = useDeleteSuggestion();
   
   const [view, setView] = useState<'list' | 'form'>('list');

@@ -26,8 +26,8 @@ import {
   X,
   Play,
 } from 'lucide-react';
-import Image from 'next/image';
 import { isVideoUrl } from '@yukizi/utils';
+import Image from 'next/image';
 import { productImageAlt } from '@/lib/seo/image-alt';
 import { trackProductView } from '@/lib/analytics/tracker';
 import Link from 'next/link';
@@ -304,23 +304,27 @@ function ProductBannerCard({
       </div>
 
       {/* Vertical Thumbnails at bottom left side */}
-      {/* Every photo and video gets a thumbnail. The rail scrolls when there are
-          more than fit, instead of silently dropping everything past the third. */}
-      <div className="absolute left-3 lg:left-6 bottom-3 lg:bottom-6 flex flex-col gap-2 z-20 max-h-[calc(100%-5rem)] overflow-y-auto overflow-x-hidden p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="absolute left-3 lg:left-6 bottom-3 lg:bottom-6 max-h-[calc(100%-5rem)] overflow-y-auto overflow-x-hidden p-1 flex flex-col gap-2 z-20 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {images.map((img: string, idx: number) => (
           <button
             key={idx}
             type="button"
             onClick={() => setActiveImageIndex(idx)}
             aria-label={isVideoUrl(img) ? `Play video ${idx + 1}` : `Show image ${idx + 1}`}
-            className={`relative shrink-0 rounded-xl overflow-hidden border bg-white/20 backdrop-blur-md shadow-md transition-all duration-200 focus:outline-none w-10 h-10 sm:w-12 sm:h-12 lg:w-[72px] lg:h-[72px] ${activeImageIndex % images.length === idx ? 'border-white/90 scale-105 shadow-lg' : 'border-white/30 hover:border-white/60'
+            className={`relative shrink-0 rounded-xl overflow-hidden border bg-white/20 backdrop-blur-md shadow-md transition-all duration-200 focus:outline-none w-10 h-10 sm:w-12 sm:h-12 lg:w-[72px] lg:h-[72px] ${activeImageIndex === idx ? 'border-white/90 scale-105 shadow-lg' : 'border-white/30 hover:border-white/60'
               }`}
           >
             {isVideoUrl(img) ? (
               <>
-                <video src={`${img}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+                <video
+                  src={`${img}#t=0.1`}
+                  muted
+                  playsInline
+                  preload="metadata"
+                  className="w-full h-full object-cover pointer-events-none"
+                />
                 <span className="absolute inset-0 flex items-center justify-center bg-black/30">
-                  <Play className="w-4 h-4 lg:w-6 lg:h-6 text-white fill-white" />
+                  <Play className="w-4 h-4 lg:w-5 lg:h-5 text-white fill-white" />
                 </span>
               </>
             ) : (
@@ -346,7 +350,8 @@ function ProductBannerCard({
             controls
             playsInline
             preload="metadata"
-            className="w-full h-full object-contain rounded-xl"
+            aria-label={`${productName} video`}
+            className="relative w-full h-full object-contain rounded-[16px] bg-black/20"
           />
         )}
         {activeImage && !isVideoUrl(activeImage) && (
@@ -394,7 +399,7 @@ function ProductBannerCard({
       {/* Zoomed view. Rendered from inside the card so the mobile and desktop
           layouts both get it without a second copy. */}
       <AnimatePresence>
-        {isZoomed && !isVideoUrl(activeImage) && (
+        {isZoomed && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -433,9 +438,9 @@ function ProductBannerCard({
             {images.length > 1 && (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-2 shrink-0 max-w-full overflow-x-auto"
+                className="flex flex-wrap items-center justify-center gap-2 shrink-0"
               >
-                {images.map((img: string, idx: number) => (
+                {images.map((img: string, idx: number) => isVideoUrl(img) ? null : (
                   <button
                     key={idx}
                     type="button"
@@ -447,17 +452,13 @@ function ProductBannerCard({
                         : 'border-white/30 hover:border-white/60'
                     }`}
                   >
-                    {isVideoUrl(img) ? (
-                      <video src={`${img}#t=0.1`} muted playsInline preload="metadata" className="w-full h-full object-cover" />
-                    ) : (
-                      <Image
-                        src={img}
-                        alt=""
-                        width={56}
-                        height={56}
-                        className="w-full h-full object-contain"
-                      />
-                    )}
+                    <Image
+                      src={img}
+                      alt=""
+                      width={56}
+                      height={56}
+                      className="w-full h-full object-contain"
+                    />
                   </button>
                 ))}
               </div>

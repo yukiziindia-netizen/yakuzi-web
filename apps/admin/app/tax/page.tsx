@@ -6,10 +6,17 @@ import { AdminLayout } from "@/components/layout/admin-layout";
 import { cn } from "@/lib/utils";
 import { downloadTaxReport } from "@/api/admin.api";
 
-type Report = { type: string; title: string; for: string; what: string; needsDates: boolean };
+type Report = { type: string; title: string; for: string; what: string; needsDates: boolean; excel?: boolean };
 
 // Grouped by what the report is used for, so the right file is easy to find at filing time.
 const GROUPS: { heading: string; blurb: string; reports: Report[] }[] = [
+  {
+    heading: "GSTR-1 / 3B workbook",
+    blurb: "One Excel file in your accountant's template, for the dates chosen above.",
+    reports: [
+      { type: "gstr-workbook", title: "GSTR-1 & 3B workbook (Excel)", for: "GSTR-1 / GSTR-3B filing", what: "Three sheets exactly like the GSTR-1 / 3B template: Sale (one row per invoice per GST rate, with B2B/B2C, tax split and place of supply), Purchase (headers for your purchase entries) and Working (the GST liability sheet, with live formulas: B2B, B2C, credit notes, ITC, net liability and GST payable). ITC, cash-ledger and interest lines are left at zero for your CA to fill in.", needsDates: true, excel: true },
+    ],
+  },
   {
     heading: "GST returns",
     blurb: "Sales of sellers through the marketplace, taken from the same invoices buyers receive.",
@@ -80,7 +87,7 @@ export default function TaxPage() {
       <div className="space-y-8">
         <div>
           <h1 className="font-semibold text-2xl text-foreground">Tax &amp; GST</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Download CSV files for GST filing, TCS/TDS and your accountant. Dates are Indian calendar days (IST).</p>
+          <p className="text-sm text-muted-foreground mt-0.5">Download Excel and CSV files for GST filing, TCS/TDS and your accountant. Dates are Indian calendar days (IST).</p>
         </div>
 
         <div className="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
@@ -124,7 +131,7 @@ export default function TaxPage() {
                     <button type="button" disabled={disabled} onClick={() => void download(r)}
                       className="inline-flex items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/10 px-4 py-2 text-sm font-medium text-primary transition hover:bg-primary/20 disabled:opacity-50 disabled:cursor-not-allowed">
                       {busy === r.type ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                      {busy === r.type ? "Preparing…" : "Download CSV"}
+                      {busy === r.type ? "Preparing…" : r.excel ? "Download Excel" : "Download CSV"}
                     </button>
                   </div>
                 );
@@ -136,7 +143,7 @@ export default function TaxPage() {
         <p className="text-xs text-muted-foreground">
           These reports are working papers built from your order and settlement records. Rates for TCS, TDS and reverse-charge
           positions change — confirm them, and the filing format, with your CA before you file. HSN codes and withholding tax
-          are not recorded in the system today, so they are not in these files.
+          are not recorded in the system today, so the HSN column in the Excel workbook is left blank.
         </p>
       </div>
     </AdminLayout>

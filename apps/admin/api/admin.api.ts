@@ -784,6 +784,12 @@ export interface MerchantSyncSummary {
   pushed: number;
   skipped: number;
   failed: number;
+  /**
+   * Listings removed from Merchant Center because their product is no longer
+   * sellable (in a dry run: would be removed). Optional: older API builds
+   * do not send it.
+   */
+  removed?: number;
   problems: string[];
   dryRun: boolean;
   finishedAt: string;

@@ -73,7 +73,8 @@ export function MerchantPanel({ enabled }: { enabled: boolean }) {
       } else {
         toast.success(
           `${dryRun ? "Dry run" : "Synced"}: ${summary.pushed} product${summary.pushed === 1 ? "" : "s"}` +
-            (summary.failed ? `, ${summary.failed} failed` : ""),
+            (summary.failed ? `, ${summary.failed} failed` : "") +
+            (summary.removed ? `, ${summary.removed} stale ${dryRun ? "to remove" : "removed"}` : ""),
         );
       }
     } catch (err) {
@@ -162,7 +163,13 @@ export function MerchantPanel({ enabled }: { enabled: boolean }) {
             <p className="text-muted-foreground mt-1">
               {result.pushed} of {result.total} product{result.total === 1 ? "" : "s"} sent
               {result.skipped ? `, ${result.skipped} skipped` : ""}
-              {result.failed ? `, ${result.failed} failed` : ""}.
+              {result.failed ? `, ${result.failed} failed` : ""}
+              {result.removed
+                ? `, ${result.removed} no-longer-sold listing${result.removed === 1 ? "" : "s"} ${
+                    result.dryRun ? "to remove" : "removed"
+                  }`
+                : ""}
+              .
             </p>
           ) : (
             <p className="text-muted-foreground mt-1">{result.reason}</p>

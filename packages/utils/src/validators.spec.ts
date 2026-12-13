@@ -207,3 +207,47 @@ describe('productFormSchema — pre-order listings', () => {
     expect(paths).toContain('stock');
   });
 });
+
+describe('productFormSchema — pre-order "days after the order" mode', () => {
+  const daysForm = { ...completeForm, stock: 0, is_pre_order: true, pre_order_mode: 'days' };
+
+  it('accepts a lead time with no calendar date', () => {
+    expect(errorPaths({ ...daysForm, pre_order_lead_days: '7' })).toEqual([]);
+  });
+
+  it('accepts the lead time as a number too', () => {
+    expect(errorPaths({ ...daysForm, pre_order_lead_days: 14 })).toEqual([]);
+  });
+
+  it('demands a lead time in days mode', () => {
+    expect(errorPaths(daysForm)).toContain('pre_order_lead_days');
+    expect(errorPaths({ ...daysForm, pre_order_lead_days: '' })).toContain('pre_order_lead_days');
+  });
+
+  it.each(['0', '-3', '2.5', '366', 'soon'])('rejects %p days', (n) => {
+    expect(errorPaths({ ...daysForm, pre_order_lead_days: n })).toContain('pre_order_lead_days');
+  });
+
+  it('does not ask for a date in days mode', () => {
+    expect(errorPaths({ ...daysForm, pre_order_lead_days: '7' })).not.toContain('pre_order_delivery_date');
+  });
+
+  it('ignores a stale past date left over from before switching to days', () => {
+    const paths = errorPaths({
+      ...daysForm,
+      pre_order_lead_days: '7',
+      pre_order_delivery_date: past(),
+    });
+    expect(paths).toEqual([]);
+  });
+
+  it('still demands a date in the default (date) mode', () => {
+    const paths = errorPaths({ ...completeForm, stock: 0, is_pre_order: true, pre_order_lead_days: '7' });
+    expect(paths).toContain('pre_order_delivery_date');
+  });
+
+  it('keeps the stock rules for a non-pre-order even if a lead time is present', () => {
+    const paths = errorPaths({ ...completeForm, stock: 0, pre_order_mode: 'days', pre_order_lead_days: '7' });
+    expect(paths).toContain('stock');
+  });
+});

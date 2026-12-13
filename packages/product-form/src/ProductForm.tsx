@@ -100,6 +100,8 @@ export function ProductForm({
       is_pre_order: false,
       pre_order_delivery_date: "",
       pre_order_original_date: "",
+      pre_order_mode: "date",
+      pre_order_lead_days: "",
       shipping_charges: 0,
       image_list: [],
       custom_extra_fields: [],
@@ -158,6 +160,7 @@ export function ProductForm({
   const watchMinMoq = watch("min_order_qty");
   const watchStock = watch("stock");
   const preOrder = watch("is_pre_order");
+  const preOrderMode = watch("pre_order_mode");
   const watchMaxMoq = watch("max_order_qty");
   const watchDiscount = watch("discount_form_details");
   const watchShippingCharges = watch("shipping_charges") || 0;
@@ -528,8 +531,16 @@ export function ProductForm({
         // alone", which is the one thing it must not mean when a seller has
         // just UNTICKED pre-order.
         preOrderDeliveryDate:
-          data.is_pre_order && data.pre_order_delivery_date
+          data.is_pre_order && data.pre_order_mode !== "days" && data.pre_order_delivery_date
             ? new Date(data.pre_order_delivery_date).toISOString()
+            : null,
+        // Always sent, null when off or when a fixed date is chosen, for the
+        // same reason as the date above: omitting it would mean "leave what is
+        // stored alone", and switching a listing back to a fixed date (or off)
+        // has to clear the lead time. The server derives the date from this.
+        preOrderLeadDays:
+          data.is_pre_order && data.pre_order_mode === "days"
+            ? Number(data.pre_order_lead_days)
             : null,
         expiryDate: new Date('2099-12-31').toISOString(),
         minimumOrderQuantity: data.min_order_qty,
@@ -786,19 +797,60 @@ export function ProductForm({
                   form has no field for that, so "any quantity" would be untrue
                   for every listing carrying the default. */}
               <p className="text-xs text-muted-foreground">
-                For an item you do not have yet. Buyers are not limited by your stock, and you
-                give the date you expect to deliver by.
+                For an item you do not have yet. Buyers are not limited by your stock. Give a fixed
+                delivery date, or a number of days after each order, which never needs updating.
               </p>
             </div>
 
             {preOrder && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  label="Expected delivery date *"
-                  type="date"
-                  error={errors.pre_order_delivery_date?.message}
-                  {...register("pre_order_delivery_date")}
-                />
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-foreground">
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="radio"
+                      value="days"
+                      className="h-4 w-4 accent-primary"
+                      {...register("pre_order_mode")}
+                    />
+                    Days after the order is placed
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="radio"
+                      value="date"
+                      className="h-4 w-4 accent-primary"
+                      {...register("pre_order_mode")}
+                    />
+                    A fixed date
+                  </label>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {preOrderMode === "days" ? (
+                    <Input
+                      label="Delivered within (days) *"
+                      type="number"
+                      min={1}
+                      max={365}
+                      step={1}
+                      placeholder="e.g. 7"
+                      error={errors.pre_order_lead_days?.message as string | undefined}
+                      {...register("pre_order_lead_days")}
+                    />
+                  ) : (
+                    <Input
+                      label="Expected delivery date *"
+                      type="date"
+                      error={errors.pre_order_delivery_date?.message}
+                      {...register("pre_order_delivery_date")}
+                    />
+                  )}
+                </div>
+                {preOrderMode === "days" && (
+                  <p className="text-xs text-muted-foreground">
+                    Buyers see a delivery date this many days from the day they order. It updates
+                    itself every day, so you do not have to change it.
+                  </p>
+                )}
               </div>
             )}
           </div>

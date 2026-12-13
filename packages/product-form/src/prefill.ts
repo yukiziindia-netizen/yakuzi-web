@@ -177,6 +177,14 @@ export function buildProductFormPrefill(
   // a full ISO timestamp leaves the field blank.
   const preOrderDate = preOrderSource ? String(preOrderSource).slice(0, 10) : '';
 
+  // A listing promising "N days after the order" also carries a rolled date
+  // (today + N) so the rest of the system treats it as a pre-order. Reopening
+  // it in 'date' mode would show that rolling date as if the seller had picked
+  // it, and saving would silently turn the listing into a fixed date.
+  const preOrderLeadDays =
+    activeListing?.preOrderLeadDays ?? product?.preOrderLeadDays ?? null;
+  const leadMode = preOrderLeadDays != null;
+
   return {
     activeVariantId,
     defaultValues: {
@@ -191,8 +199,12 @@ export function buildProductFormPrefill(
       // Both date fields read the one `preOrderDate` binding above; see the
       // comment there before changing either of them.
       is_pre_order: preOrderSource != null,
-      pre_order_delivery_date: preOrderDate,
-      pre_order_original_date: preOrderDate,
+      pre_order_mode: leadMode ? 'days' : 'date',
+      pre_order_lead_days: leadMode ? String(preOrderLeadDays) : '',
+      // In days mode the stored date is just today + N and is not the
+      // seller's to edit, so it is not offered as a fixed date either.
+      pre_order_delivery_date: leadMode ? '' : preOrderDate,
+      pre_order_original_date: leadMode ? '' : preOrderDate,
       min_order_qty: product?.minimumOrderQuantity || 1,
       max_order_qty: product?.maximumOrderQuantity || 100,
       gst_percent: product?.gstPercent ?? product?.gst ?? 0,

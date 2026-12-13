@@ -94,6 +94,8 @@ export interface Product {
    * weak-type warning there before feeding a new type to them.
    */
   preOrderDeliveryDate?: string | null;
+  /** Set when delivery is promised "N days after the order" instead of a fixed date. */
+  preOrderLeadDays?: number | null;
   gstPercent?: number;
   shippingGstPercent?: number;
   expiryDate?: string;
@@ -152,6 +154,8 @@ export interface MarketplaceListing {
    * see the weak-type warning there before feeding a new type to them.
    */
   preOrderDeliveryDate?: string | null;
+  /** Set when delivery is promised "N days after the order" instead of a fixed date. */
+  preOrderLeadDays?: number | null;
   expiryDate?: string;
   seller: {
     id: string;

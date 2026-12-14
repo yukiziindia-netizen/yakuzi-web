@@ -261,7 +261,7 @@ export const productFormSchema = z.object({
   message: 'Special price is required',
   path: ['discount_form_details', 'specialPrice'],
 }).refine((data) => !data.is_pre_order || !!data.pre_order_delivery_date, {
-  message: 'Give the date you expect to deliver this pre-order by',
+  message: 'Enter how many days delivery will take (at least 1)',
   path: ['pre_order_delivery_date'],
 }).refine((data) => {
   if (!data.is_pre_order) return true;
@@ -270,7 +270,7 @@ export const productFormSchema = z.object({
   if (chosen === data.pre_order_original_date) return true;  // unchanged
   return new Date(chosen).getTime() > Date.now();
 }, {
-  message: 'The expected delivery date must be in the future',
+  message: 'Delivery time must be at least 1 day',
   path: ['pre_order_delivery_date'],
 });
 

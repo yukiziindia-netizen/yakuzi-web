@@ -24,6 +24,26 @@ import type { ProductFormAdapter } from "./types";
 
 type FormValues = ProductFormValues;
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
+/** YYYY-MM-DD, the day `n` days from today in the browser's (Indian) calendar. */
+function dateInDays(n: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+/** Whole days from today to a YYYY-MM-DD date; never below 1. */
+function daysFromToday(ymd: string): number {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const target = new Date(y, (m || 1) - 1, d || 1).getTime();
+  const today = new Date();
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  return Math.max(1, Math.round((target - start) / 86_400_000));
+}
+function formatLongDate(ymd: string): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export function ProductForm({
   adapter,
   defaultValues,
@@ -158,6 +178,33 @@ export function ProductForm({
   const watchMinMoq = watch("min_order_qty");
   const watchStock = watch("stock");
   const preOrder = watch("is_pre_order");
+  const watchPreOrderDate = watch("pre_order_delivery_date");
+  // Days shown in the box. Seeded from a stored date (days left, at least 1), but the
+  // stored date is only rewritten when the seller types — opening and saving an
+  // untouched pre-order must not move its date.
+  const [leadDays, setLeadDays] = useState<string>(() => {
+    const stored = getValues("pre_order_delivery_date");
+    return stored ? String(daysFromToday(stored)) : "";
+  });
+  // A product that loads after first render (form reset) arrives with its date already
+  // set; bring the days box in line with it. Typing keeps the two equal, so this is a
+  // no-op while the seller edits.
+  useEffect(() => {
+    if (!watchPreOrderDate) return;
+    const typed = Math.floor(Number(leadDays));
+    if (!leadDays || dateInDays(typed) !== watchPreOrderDate) {
+      setLeadDays(String(daysFromToday(watchPreOrderDate)));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchPreOrderDate]);
+  const onLeadDaysChange = (raw: string) => {
+    setLeadDays(raw);
+    const n = Math.floor(Number(raw));
+    setValue("pre_order_delivery_date", raw !== "" && Number.isFinite(n) && n >= 1 ? dateInDays(n) : "", {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+  };
   const watchMaxMoq = watch("max_order_qty");
   const watchDiscount = watch("discount_form_details");
   const watchShippingCharges = watch("shipping_charges") || 0;
@@ -793,12 +840,28 @@ export function ProductForm({
 
             {preOrder && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  label="Expected delivery date *"
-                  type="date"
-                  error={errors.pre_order_delivery_date?.message}
-                  {...register("pre_order_delivery_date")}
-                />
+                {/* The seller gives a lead time in days; the date the buyer sees is
+                    worked out from it. The date is still what gets stored, because
+                    "has a date" is what marks a listing as a pre-order everywhere
+                    else (cart, checkout, orders). */}
+                <div className="space-y-1">
+                  <Input
+                    label="Delivery time (days) *"
+                    type="number"
+                    min={1}
+                    step={1}
+                    inputMode="numeric"
+                    placeholder="e.g. 14"
+                    value={leadDays}
+                    onChange={(e) => onLeadDaysChange(e.target.value)}
+                    error={errors.pre_order_delivery_date?.message}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {watchPreOrderDate
+                      ? `Buyers will see: expected delivery by ${formatLongDate(watchPreOrderDate)}`
+                      : "Days from today until you can deliver. Buyers see the resulting date."}
+                  </p>
+                </div>
               </div>
             )}
           </div>

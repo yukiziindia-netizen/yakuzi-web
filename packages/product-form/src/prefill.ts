@@ -192,6 +192,7 @@ export function buildProductFormPrefill(
       // comment there before changing either of them.
       is_pre_order: preOrderSource != null,
       pre_order_delivery_date: preOrderDate,
+      pre_order_lead_days: activeListing?.preOrderLeadDays ?? product?.preOrderLeadDays ?? null,
       pre_order_original_date: preOrderDate,
       min_order_qty: product?.minimumOrderQuantity || 1,
       max_order_qty: product?.maximumOrderQuantity || 100,

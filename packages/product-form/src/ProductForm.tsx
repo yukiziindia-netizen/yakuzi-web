@@ -119,6 +119,7 @@ export function ProductForm({
       delivery_text: "",
       is_pre_order: false,
       pre_order_delivery_date: "",
+      pre_order_lead_days: null,
       pre_order_original_date: "",
       shipping_charges: 0,
       image_list: [],
@@ -183,6 +184,10 @@ export function ProductForm({
   // stored date is only rewritten when the seller types — opening and saving an
   // untouched pre-order must not move its date.
   const [leadDays, setLeadDays] = useState<string>(() => {
+    // A lead-time listing already carries its days; only a legacy fixed-date one
+    // has to have them worked out from the stored date.
+    const days = getValues("pre_order_lead_days");
+    if (days) return String(days);
     const stored = getValues("pre_order_delivery_date");
     return stored ? String(daysFromToday(stored)) : "";
   });
@@ -191,6 +196,13 @@ export function ProductForm({
   // no-op while the seller edits.
   useEffect(() => {
     if (!watchPreOrderDate) return;
+    const storedDays = getValues("pre_order_lead_days");
+    if (storedDays) {
+      // The date of a lead-time listing is rolled forward nightly, so it can lag
+      // the days by a day; the days are the truth.
+      if (String(storedDays) !== leadDays) setLeadDays(String(storedDays));
+      return;
+    }
     const typed = Math.floor(Number(leadDays));
     if (!leadDays || dateInDays(typed) !== watchPreOrderDate) {
       setLeadDays(String(daysFromToday(watchPreOrderDate)));
@@ -200,6 +212,7 @@ export function ProductForm({
   const onLeadDaysChange = (raw: string) => {
     setLeadDays(raw);
     const n = Math.floor(Number(raw));
+    setValue("pre_order_lead_days", raw !== "" && Number.isFinite(n) && n >= 1 ? n : null, { shouldDirty: true });
     setValue("pre_order_delivery_date", raw !== "" && Number.isFinite(n) && n >= 1 ? dateInDays(n) : "", {
       shouldValidate: true,
       shouldDirty: true,
@@ -578,6 +591,10 @@ export function ProductForm({
           data.is_pre_order && data.pre_order_delivery_date
             ? new Date(data.pre_order_delivery_date).toISOString()
             : null,
+        // Days after the order, when the seller gave a lead time: the API then keeps
+        // the date current by itself. Null (not omitted) so a seller who switches a
+        // listing back to a fixed date, or unticks pre-order, clears it.
+        preOrderLeadDays: data.is_pre_order ? (data.pre_order_lead_days ?? null) : null,
         expiryDate: new Date('2099-12-31').toISOString(),
         minimumOrderQuantity: data.min_order_qty,
         maximumOrderQuantity: data.max_order_qty,
@@ -858,7 +875,7 @@ export function ProductForm({
                   />
                   <p className="text-xs text-muted-foreground">
                     {watchPreOrderDate
-                      ? `Buyers will see: expected delivery by ${formatLongDate(watchPreOrderDate)}`
+                      ? `Buyers see "expected ${formatLongDate(watchPreOrderDate)}" today, and the date moves forward each day so it is always ${leadDays || "N"} days from the day they look.`
                       : "Days from today until you can deliver. Buyers see the resulting date."}
                   </p>
                 </div>

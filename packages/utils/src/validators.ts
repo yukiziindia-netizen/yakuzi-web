@@ -142,6 +142,12 @@ export const productFormSchema = z.object({
   is_pre_order: z.boolean().default(false),
   pre_order_delivery_date: z.string().optional(),
   /**
+   * "Delivered N days after the order". When set, the API derives the date
+   * (today + N, rolled forward every night) and the seller never maintains it.
+   * Null for a fixed-date listing; the date above is still what the schema checks.
+   */
+  pre_order_lead_days: z.number().int().min(1).max(365).nullish(),
+  /**
    * The date this listing was loaded with, so the future-date rule below can
    * tell a date the seller is CHANGING from one that was already stored.
    * Empty for a new listing. Never submitted.

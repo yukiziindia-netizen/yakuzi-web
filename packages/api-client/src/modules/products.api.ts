@@ -258,6 +258,7 @@ export async function validateProductIds(
     mrp: number;
     stock: number;
     preOrderDeliveryDate?: string | null;
+    preOrderLeadDays?: number | null;
   }[]
 > {
   const { data } = await api.post('/products/validate-ids', { ids });

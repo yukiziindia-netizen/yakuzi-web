@@ -70,6 +70,8 @@ export function SidebarSheet({ view, onClose, onViewChange }: SidebarSheetProps)
     setFilters(updated);
 
     const params = new URLSearchParams(searchParams.toString());
+    // A different filter is a different list, so start it from page 1.
+    params.delete('page');
     if (updated.sort === 'Price: Low to High') { params.set('sortBy', 'price'); params.set('sortOrder', 'asc'); }
     else if (updated.sort === 'Price: High to Low') { params.set('sortBy', 'price'); params.set('sortOrder', 'desc'); }
     else if (updated.sort === 'Newest First') { params.set('sortBy', 'newest'); params.set('sortOrder', 'desc'); }

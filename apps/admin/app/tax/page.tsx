@@ -14,7 +14,7 @@ const GROUPS: { heading: string; blurb: string; reports: Report[] }[] = [
     heading: "GSTR-1 / 3B workbook",
     blurb: "One Excel file in your accountant's template, for the dates chosen above.",
     reports: [
-      { type: "gstr-workbook", title: "GSTR-1 & 3B workbook (Excel)", for: "GSTR-1 / GSTR-3B filing", what: "Three sheets exactly like the GSTR-1 / 3B template: Sale (one row per invoice per GST rate, with B2B/B2C, tax split and place of supply), Purchase (headers for your purchase entries) and Working (the GST liability sheet, with live formulas: B2B, B2C, credit notes, ITC, net liability and GST payable). ITC, cash-ledger and interest lines are left at zero for your CA to fill in.", needsDates: true, excel: true },
+      { type: "gstr-workbook", title: "GSTR-1 & 3B workbook (Excel)", for: "GSTR-1 / GSTR-3B filing", what: "Your GSTR-1 / 3B template: Sale (customer sales, one row per invoice per GST rate, with B2B/B2C, tax split and place of supply), Seller Commission (the commission invoiced to sellers, with GST), Purchase (headers for your purchase entries) and Working (the GST liability sheet, with live formulas: B2B, B2C, commission to sellers, credit notes, ITC, net liability and GST payable). ITC, cash-ledger and interest lines are left at zero for your CA to fill in.", needsDates: true, excel: true },
     ],
   },
   {

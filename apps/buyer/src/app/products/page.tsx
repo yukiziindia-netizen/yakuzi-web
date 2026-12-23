@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import HomeNavbar from '@/components/landing/HomeNavbar';
 import CategoryBanner from '@/components/landing/CategoryBanner';
 import ProductCarousel from '@/components/landing/ProductCarousel';
+import Pagination from '@/components/landing/Pagination';
 import Breadcrumbs from '@/components/seo/Breadcrumbs';
 import JsonLd from '@/components/seo/JsonLd';
 import { getBannersCached, getProductsCached } from '@/lib/server-cache';
@@ -28,8 +29,29 @@ import { breadcrumbSchema, collectionPageSchema } from '@/lib/seo/schema';
 // `searchParams`, which already makes every render dynamic. The API data is
 // TTL-cached in @/lib/server-cache instead.
 
-export async function generateMetadata(): Promise<Metadata> {
-  const title = 'All Products';
+// Divides evenly by the grid's 2, 3, 4 and 7 columns, so a full page rarely
+// ends on a ragged row. The API refuses anything above 100.
+const PAGE_SIZE = 84;
+
+function pageFrom(searchParams?: Record<string, any>): number {
+  const n = Number(searchParams?.page);
+  return Number.isInteger(n) && n > 0 ? n : 1;
+}
+
+/** The current URL's filters and sort, on another page. Page 1 carries no `page`. */
+function pageHref(searchParams: Record<string, any> | undefined, page: number): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(searchParams ?? {})) {
+    if (key !== 'page' && typeof value === 'string') params.set(key, value);
+  }
+  if (page > 1) params.set('page', String(page));
+  const qs = params.toString();
+  return `/products${qs ? `?${qs}` : ''}#products`;
+}
+
+export async function generateMetadata({ searchParams }: { searchParams?: any }): Promise<Metadata> {
+  const page = pageFrom(searchParams instanceof Promise ? await searchParams : searchParams);
+  const title = page > 1 ? `All Products, Page ${page}` : 'All Products';
   const description = metaTruncate(
     `Browse every product on ${SITE_NAME}: anime figures, manga, collectibles and cosplay props from verified sellers, shipped across India.`,
   );
@@ -39,6 +61,12 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: absoluteUrl('/products') },
     openGraph: { title, description, url: absoluteUrl('/products') },
   };
+  // Later pages list different products, so each is canonical to itself, and
+  // the admin's override (title, canonical) describes page 1 only.
+  if (page > 1) {
+    const url = absoluteUrl(`/products?page=${page}`);
+    return { ...derived, alternates: { canonical: url }, openGraph: { title, description, url } };
+  }
   return applySeoOverride(derived, await fetchSeoOverride('CATEGORY', 'all-products'));
 }
 
@@ -47,10 +75,12 @@ export async function generateMetadata(): Promise<Metadata> {
 // the streamed HTML so crawlers see every product.
 async function AllProducts({ searchParams }: { searchParams?: Record<string, any> }) {
   let products: any[] = [];
+  let page = pageFrom(searchParams);
+  let totalPages = 1;
   const str = (v: string | string[] | undefined) => (typeof v === 'string' ? v : undefined);
   try {
-    const res = await getProductsCached({
-      limit: 100,
+    const query = {
+      limit: PAGE_SIZE,
       sortBy: str(searchParams?.sortBy),
       sortOrder: str(searchParams?.sortOrder) === 'asc' || str(searchParams?.sortOrder) === 'desc'
         ? (searchParams?.sortOrder as 'asc' | 'desc')
@@ -64,7 +94,15 @@ async function AllProducts({ searchParams }: { searchParams?: Record<string, any
       location: str(searchParams?.location) && searchParams?.location !== 'All' ? str(searchParams?.location) : undefined,
       manufacturer: str(searchParams?.manufacturer) && searchParams?.manufacturer !== 'All' ? str(searchParams?.manufacturer) : undefined,
       search: str(searchParams?.search),
-    });
+    };
+    let res = await getProductsCached({ ...query, page });
+    totalPages = Math.max(1, Math.ceil((res?.total ?? 0) / PAGE_SIZE));
+    // An old link can point past the end once products are removed. Show the
+    // last page rather than "No products available".
+    if (page > totalPages) {
+      page = totalPages;
+      res = await getProductsCached({ ...query, page });
+    }
     // Same soft-404 rule as the homepage: getProducts reports failure via
     // the `failed` flag rather than throwing, so check it and throw.
     if ((res as any)?.failed) {
@@ -93,6 +131,7 @@ async function AllProducts({ searchParams }: { searchParams?: Record<string, any
         ]}
       />
       <ProductCarousel initialProducts={products} />
+      <Pagination page={page} totalPages={totalPages} hrefFor={(n) => pageHref(searchParams, n)} />
     </>
   );
 }
@@ -155,7 +194,7 @@ export default async function AllProductsPage({ searchParams }: { searchParams?:
           </div>
 
           <Breadcrumbs items={crumbs} className="px-4 sm:px-6 pt-3 sm:pt-4" />
-          <div className="px-4 sm:px-6 pt-2 pb-1">
+          <div id="products" className="scroll-mt-4 px-4 sm:px-6 pt-2 pb-1">
             {/* An h2, not an h1: CategoryBanner renders the page's single
                 sr-only h1. Two h1s is the exact bug the category pages
                 already carry a comment about. Visually unchanged. */}

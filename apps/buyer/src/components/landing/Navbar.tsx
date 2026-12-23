@@ -64,6 +64,7 @@ const NotificationDrawer = nextDynamic(() => import("@/components/notifications/
 const SidebarSheet = nextDynamic(() => import("@/components/landing/SidebarSheet").then((m) => m.SidebarSheet), { ssr: false, loading: () => null });
 import WishlistIcon from "@/components/shared/WishlistIcon";
 import ThemeToggle from "@/components/shared/ThemeToggle";
+import CategoryMenuIcon from "@/components/landing/CategoryMenuIcon";
 
 import { useAuth, type Category, sendChatMessage, sendChatMessageFull, type ChatMessage, getProducts } from "@yukizi/api-client";
 import { useCart } from "@/hooks/useCart";
@@ -1422,10 +1423,10 @@ export default function Navbar({
             animate={isDesktop ? { x: 0 } : { y: 0 }}
             exit={isDesktop ? { x: "100%" } : { y: "100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
- className="fixed inset-0 lg:inset-y-0 lg:left-auto lg:right-0 lg:w-[420px] lg:max-w-[90vw] glass-overlay z-[86] flex flex-col p-6 sm:p-8"
+ className="fixed inset-0 lg:inset-y-0 lg:left-auto lg:right-0 lg:w-[420px] lg:max-w-[90vw] glass-overlay menu-panel z-[86] flex flex-col p-6 sm:p-8"
           >
             {/* Hidden Close Button */}
-            <button onClick={() => setIsMobileMenuOpen(false)} className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-900 bg-white/80 rounded-full z-[80] transition-colors">
+            <button onClick={() => setIsMobileMenuOpen(false)} className="absolute top-4 right-4 p-2 text-gray-400 dark:!text-white hover:text-gray-900 bg-white/80 rounded-full z-[80] transition-colors">
               <X className="w-5 h-5" />
             </button>
             {/* Header */}
@@ -1443,7 +1444,7 @@ export default function Navbar({
                   <img
                     src="/headphone.png"
                     alt="Customer Support"
-                    className="w-[28px] h-[28px] object-contain"
+                    className="w-[28px] h-[28px] object-contain dark:brightness-0 dark:invert"
                   />
                 </button>
                 <div style={{ width: '1.5px', height: '24px', backgroundColor: '#b5b5b5' }} />
@@ -1478,20 +1479,21 @@ export default function Navbar({
             </div>
 
             {/* Links List */}
-            <div className="flex-1 overflow-y-auto mt-16 sm:mt-24 pb-24 pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#854cbc] [&::-webkit-scrollbar-thumb]:rounded-full">
+            <div className="flex-1 overflow-y-auto menu-scroll mt-16 sm:mt-20 pb-24 pr-2.5 -ml-2 pl-2">
               {categories.map((category: Category) => {
                 const hasSub = (category as any).subCategories && (category as any).subCategories.length > 0;
                 const isExpanded = expandedCategory === category.id;
 
                 return (
-                  <div key={category.id} className="flex flex-col border-b border-gray-50 last:border-0">
-                    <div className="flex justify-between items-center py-4 group">
+                  <div key={category.id} className="menu-row flex flex-col">
+                    <div className="flex justify-between items-center py-3.5 group">
                       <Link
                         href={`/category/${category.slug || category.id}`}
                         onClick={() => setIsMobileMenuOpen(false)}
-                        className="flex-1 text-[16px] font-medium tracking-wide text-gray-700 hover:text-black transition-colors"
+                        className="flex flex-1 min-w-0 items-center gap-3.5 text-[17px] font-medium tracking-wide text-gray-800 hover:text-black transition-colors"
                       >
-                        {category.name}
+                        <CategoryMenuIcon name={category.name} slug={category.slug} />
+                        <span className="min-w-0">{category.name}</span>
                       </Link>
                       {hasSub ? (
                         <button
@@ -1524,7 +1526,7 @@ export default function Navbar({
                           transition={{ duration: 0.2 }}
                           className="overflow-hidden"
                         >
-                          <div className="flex flex-col space-y-4 pl-6 pb-4 pt-1">
+                          <div className="flex flex-col space-y-4 pl-[46px] pb-4 pt-1">
                             {(category as any).subCategories.map((sub: any) => (
                               <Link
                                 key={sub.id}

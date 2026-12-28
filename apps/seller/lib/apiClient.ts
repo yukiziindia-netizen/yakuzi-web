@@ -144,7 +144,10 @@ apiClient.interceptors.response.use(
         // Genuinely expired, revoked, or the account was blocked — the API
         // rejects refresh for BLOCKED users. Now a logout is correct.
         processQueue(refreshError, null);
-        endSession();
+        // Only a refusal ends the session. A dropped connection, a deploy or a
+        // rate limit must not sign the seller out.
+        const refused = (refreshError as any)?.response?.status;
+        if (refused === 401 || refused === 403 || !readRefreshToken()) endSession();
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

@@ -27,7 +27,7 @@ import {
   getActivityLog, getActivityFilters,
 } from "@/api/admin.api";
 import { useAdminAuth } from "@/store";
-import { writeAccessToken } from "@yukizi/api-client";
+import { writeAccessToken, writeRefreshToken } from "@yukizi/api-client";
 
 // ─── Auth Hooks ──────────────────────────────────────
 
@@ -42,6 +42,9 @@ export function useVerifyAdminOtp() {
       const inner = data.data ?? data;
       if (typeof window !== "undefined" && inner.accessToken && inner.user?.status !== "PENDING") {
         writeAccessToken(inner.accessToken);
+        // Without this the 401 handler has nothing to refresh with, and the
+        // admin is signed out as soon as the access token expires.
+        if (inner.refreshToken) writeRefreshToken(inner.refreshToken);
       }
       if (inner.user && inner.user.status !== "PENDING") {
         setUser(inner.user);

@@ -80,8 +80,8 @@ export function AuthProvider({ children, baseURL }: { children: ReactNode; baseU
               role: 'BUYER',
               email: null,
             });
-          } else {
-            // No token and profile fetch failed, clear everything
+          } else if (error?.response?.status === 401) {
+            // The session was refused, clear everything
             console.log('[Auth] No token and profile fetch failed, clearing auth');
             setAccessToken(null, null);
             setUser(null);

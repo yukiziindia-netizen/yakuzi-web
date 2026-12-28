@@ -46,12 +46,14 @@ export function setAccessToken(token: string | null, refreshToken?: string | nul
   }
 }
 
+// Storage first: the admin and seller apps, and other tabs, write there without
+// going through setAccessToken, so the in-memory copy can be out of date.
 export function getAccessToken(): string | null {
-  return accessToken;
+  return readAccessToken() ?? accessToken;
 }
 
 export function getRefreshToken(): string | null {
-  return refreshTokenStored;
+  return readRefreshToken() ?? refreshTokenStored;
 }
 
 // Determine base URL dynamically
@@ -184,9 +186,14 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
-        setAccessToken(null, null);
-        // Notify UI to redirect to login
-        emitApiEvent('auth:expired', { message: 'Session expired. Please log in again.' });
+        // Only a refusal ends the session. A dropped connection, a deploy or a
+        // rate limit must not sign anyone out.
+        const refused = (refreshError as AxiosError)?.response?.status;
+        if (refused === 401 || refused === 403 || !getRefreshToken()) {
+          setAccessToken(null, null);
+          // Notify UI to redirect to login
+          emitApiEvent('auth:expired', { message: 'Session expired. Please log in again.' });
+        }
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
